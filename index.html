@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<title>韩立 · 青竹蜂云剑 · 御剑术</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  overflow: hidden;
+  background: #000;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+canvas { display: block; }
+
+#title {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffd700;
+  font-size: 18px;
+  text-shadow: 0 0 10px #ff8c00, 0 0 20px #ff4500;
+  letter-spacing: 4px;
+  opacity: 0.9;
+  font-weight: bold;
+  pointer-events: none;
+  z-index: 100;
+}
+
+#mode-display {
+  position: fixed;
+  top: 55px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #7dfcff;
+  font-size: 13px;
+  text-shadow: 0 0 8px #00bfff;
+  letter-spacing: 2px;
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: 100;
+}
+
+#energy-bar {
+  position: fixed;
+  top: 82px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 180px;
+  height: 3px;
+  background: rgba(50, 50, 80, 0.6);
+  border-radius: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 100;
+}
+#energy-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #22c55e, #86efac, #ffd700);
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+
+#sword-count {
+  position: fixed;
+  top: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(200, 200, 140, 0.7);
+  font-size: 11px;
+  pointer-events: none;
+  z-index: 100;
+}
+
+#controls {
+  position: fixed;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  z-index: 200;
+}
+.mode-btn {
+  padding: 8px 14px;
+  background: rgba(0, 40, 30, 0.65);
+  border: 1px solid rgba(100, 255, 180, 0.3);
+  border-radius: 18px;
+  color: #86efac;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.3s;
+  backdrop-filter: blur(4px);
+  letter-spacing: 1px;
+}
+.mode-btn.active {
+  background: rgba(0, 80, 50, 0.85);
+  border-color: #ffd700;
+  color: #ffd700;
+  box-shadow: 0 0 12px rgba(255, 215, 0, 0.35);
+}
+.mode-btn:active { transform: scale(0.93); }
+
+#hint {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(180, 220, 200, 0.6);
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.8;
+  pointer-events: none;
+  z-index: 100;
+}
+
+#charge-ring {
+  position: fixed;
+  top: 50%; left: 50%;
+  width: 100px; height: 100px;
+  margin: -50px 0 0 -50px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  pointer-events: none;
+  z-index: 150;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+#charge-ring.active {
+  opacity: 1;
+  border-color: rgba(255, 215, 0, 0.6);
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.3), inset 0 0 20px rgba(100, 255, 150, 0.2);
+  animation: chargeRotate 1s linear infinite;
+}
+@keyframes chargeRotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+#loading {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(ellipse at center, #0a1a0f 0%, #000 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  z-index: 9999;
+  transition: opacity 1.2s;
+}
+#loading h2 {
+  color: #86efac;
+  font-size: 24px;
+  letter-spacing: 8px;
+  text-shadow: 0 0 15px #22c55e;
+  margin-bottom: 15px;
+}
+#loading p {
+  color: #ffd700;
+  font-size: 12px;
+  letter-spacing: 3px;
+  opacity: 0.7;
+}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <h2>青竹蜂云剑</h2>
+  <p>灵力凝聚中...</p>
+</div>
+
+<div id="title">青竹蜂云剑</div>
+<div id="mode-display">单剑御空</div>
+<div id="energy-bar"><div id="energy-fill"></div></div>
+<div id="sword-count">剑 × 1</div>
+<div id="charge-ring"></div>
+
+<div id="controls">
+  <button class="mode-btn active" data-mode="single">单剑御空</button>
+  <button class="mode-btn" data-mode="dageng">大庚剑阵</button>
+  <button class="mode-btn" data-mode="chunli">春黎剑阵</button>
+  <button class="mode-btn" data-mode="storm">万剑归宗</button>
+</div>
+
+<div id="hint">
+  单指滑动 · 御剑飞行 &nbsp;|&nbsp; 双指捏合 · 阵法缩放<br>
+  长按蓄力 · 释放剑气 &nbsp;|&nbsp; 双击 · 切换阵法
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+// ==================== 全局状态 ====================
+let scene, camera, renderer, composer;
+let swords = [];
+let currentMode = 'single';
+let energy = 1.0;
+let isCharging = false;
+let chargeStart = 0;
+let targetPos = { x: 0, y: 0 };
+let rotationAngle = 0;
+let formationScale = 1.0;
+let time = 0;
+let lightningBolts = [];
+let burstParticles = [];
+let swordSpirits = [];
+let pinchDist = 0;
+let lastTapTime = 0;
+
+const FORMATIONS = {
+  single:  { count: 1,  name: '单剑御空',          radius: 0 },
+  dageng:  { count: 12, name: '大庚剑阵 · 十二剑', radius: 3.5 },
+  chunli:  { count: 36, name: '春黎剑阵 · 三十六剑', radius: 5 },
+  storm:   { count: 72, name: '万剑归宗 · 七十二剑', radius: 6.5 }
+};
+
+// ==================== 初始化 ====================
+function init() {
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x020a06, 0.012);
+
+  camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 500);
+  camera.position.set(0, 2, 14);
+  camera.lookAt(0, 0, 0);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.3;
+  document.body.insertBefore(renderer.domElement, document.body.firstChild);
+
+  // 后期辉光
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    1.2, 0.4, 0.3
+  );
+  composer.addPass(bloomPass);
+
+  // 灯光
+  scene.add(new THREE.AmbientLight(0x1a3a2a, 0.6));
+  const dirLight = new THREE.DirectionalLight(0xaaffcc, 0.8);
+  dirLight.position.set(5, 10, 5);
+  scene.add(dirLight);
+  const pointLight = new THREE.PointLight(0x22c55e, 1.5, 25);
+  pointLight.position.set(0, 3, 0);
+  scene.add(pointLight);
+
+  createStarfield();
+  createMountains();
+  createAmbientParticles();
+  createSwords(1);
+
+  setTimeout(() => {
+    const el = document.getElementById('loading');
+    el.style.opacity = '0';
+    setTimeout(() => el.style.display = 'none', 1200);
+  }, 1800);
+}
+
+// ==================== 创建动漫风格的青竹蜂云剑 ====================
+// 动漫中的形象：修长竹节剑身，翠绿半透明，剑身有竹节分段，
+// 剑柄为深色竹节，剑刃两侧微微发光
+function createSword() {
+  const group = new THREE.Group();
+
+  // --- 剑身（修长，竹节纹理）---
+  const bladeLength = 2.4;
+  const bladeWidth = 0.045;
+
+  // 主剑身 - 使用拉伸的多段圆柱模拟竹剑
+  const bladeCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, -bladeLength * 0.35),
+    new THREE.Vector3(0, 0, -bladeLength * 0.1),
+    new THREE.Vector3(0, 0, bladeLength * 0.15),
+    new THREE.Vector3(0, 0, bladeLength * 0.35),
+    new THREE.Vector3(0, 0, bladeLength * 0.48),
+  ]);
+
+  // 剑身截面形状 - 菱形（扁平的刃）
+  const bladeShape = new THREE.Shape();
+  bladeShape.moveTo(0, bladeWidth);
+  bladeShape.lineTo(bladeWidth * 1.8, 0);
+  bladeShape.lineTo(0, -bladeWidth);
+  bladeShape.lineTo(-bladeWidth * 1.8, 0);
+  bladeShape.closePath();
+
+  const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, {
+    steps: 40,
+    bevelEnabled: false,
+    extrudePath: bladeCurve
+  });
+
+  const bladeMat = new THREE.MeshPhysicalMaterial({
+    color: 0x2dd4a8,
+    emissive: 0x0a5c3a,
+    emissiveIntensity: 0.4,
+    metalness: 0.3,
+    roughness: 0.2,
+    transparent: true,
+    opacity: 0.82,
+    transmission: 0.15,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.1,
+    side: THREE.DoubleSide
+  });
+
+  const blade = new THREE.Mesh(bladeGeo, bladeMat);
+  group.add(blade);
+
+  // --- 竹节环（每段竹节的分隔线）---
+  const bambooSegments = 5;
+  for (let i = 0; i < bambooSegments; i++) {
+    const t = 0.15 + (i / bambooSegments) * 0.7;
+    const z = -bladeLength * 0.35 + t * bladeLength * 0.83;
+    const ringGeo = new THREE.TorusGeometry(bladeWidth * 2.2, 0.008, 8, 16);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x7dfcb8,
+      transparent: true,
+      opacity: 0.6
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.position.set(0, 0, z);
+    ring.rotation.x = Math.PI / 2;
+    group.add(ring);
+  }
+
+  // --- 剑尖 - 锐利的三角形 ---
+  const tipGeo = new THREE.ConeGeometry(bladeWidth * 1.5, 0.3, 4);
+  const tipMat = new THREE.MeshPhysicalMaterial({
+    color: 0x86efac,
+    emissive: 0x22c55e,
+    emissiveIntensity: 0.8,
+    metalness: 0.5,
+    roughness: 0.1,
+    transparent: true,
+    opacity: 0.9
+  });
+  const tip = new THREE.Mesh(tipGeo, tipMat);
+  tip.rotation.x = Math.PI / 2;
+  tip.position.set(0, 0, bladeLength * 0.5 + 0.1);
+  group.add(tip);
+
+  // --- 剑柄 - 深色竹节 ---
+  const handleGeo = new THREE.CylinderGeometry(0.035, 0.04, 0.5, 8);
+  const handleMat = new THREE.MeshPhongMaterial({
+    color: 0x2a5a3a,
+    emissive: 0x0a2a1a,
+    shininess: 30
+  });
+  const handle = new THREE.Mesh(handleGeo, handleMat);
+  handle.rotation.x = Math.PI / 2;
+  handle.position.set(0, 0, -bladeLength * 0.35 - 0.25);
+  group.add(handle);
+
+  // 剑柄竹节环
+  for (let i = 0; i < 3; i++) {
+    const hRingGeo = new THREE.TorusGeometry(0.045, 0.006, 6, 12);
+    const hRingMat = new THREE.MeshBasicMaterial({ color: 0xffd700, transparent: true, opacity: 0.7 });
+    const hRing = new THREE.Mesh(hRingGeo, hRingMat);
+    hRing.position.set(0, 0, -bladeLength * 0.35 - 0.12 - i * 0.13);
+    hRing.rotation.x = Math.PI / 2;
+    group.add(hRing);
+  }
+
+  // --- 剑格（护手）- 小巧的翠绿十字 ---
+  const guardGeo = new THREE.BoxGeometry(0.25, 0.04, 0.04);
+  const guardMat = new THREE.MeshPhysicalMaterial({
+    color: 0x4ade80,
+    emissive: 0x166534,
+    metalness: 0.6,
+    roughness: 0.2
+  });
+  const guard = new THREE.Mesh(guardGeo, guardMat);
+  guard.position.set(0, 0, -bladeLength * 0.35);
+  group.add(guard);
+
+  // --- 剑身内发光线 ---
+  const innerGlowGeo = new THREE.CylinderGeometry(0.01, 0.005, bladeLength * 0.8, 4);
+  const innerGlowMat = new THREE.MeshBasicMaterial({
+    color: 0x4ade80,
+    transparent: true,
+    opacity: 0.5
+  });
+  const innerGlow = new THREE.Mesh(innerGlowGeo, innerGlowMat);
+  innerGlow.rotation.x = Math.PI / 2;
+  innerGlow.position.z = 0.1;
+  group.add(innerGlow);
+
+  // --- 剑尖光点 ---
+  const tipGlow = new THREE.PointLight(0x22c55e, 0.8, 4);
+  tipGlow.position.set(0, 0, bladeLength * 0.52);
+  group.add(tipGlow);
+
+  // --- 剑气光芒外层 ---
+  const auraGeo = new THREE.CylinderGeometry(0.12, 0.05, bladeLength * 0.9, 6);
+  const auraMat = new THREE.MeshBasicMaterial({
+    color: 0x22c55e,
+    transparent: true,
+    opacity: 0.08,
+    wireframe: true
+  });
+  const aura = new THREE.Mesh(auraGeo, auraMat);
+  aura.rotation.x = Math.PI / 2;
+  aura.position.z = 0.1;
+  group.add(aura);
+
+  group.userData = {
+    phase: Math.random() * Math.PI * 2,
+    rotSpeed: 0.3 + Math.random() * 0.7,
+    blade, tip, innerGlow, tipGlow, aura,
+    trailPositions: []
+  };
+
+  return group;
+}
+
+function createSwords(count) {
+  swords.forEach(s => scene.remove(s));
+  swords = [];
+
+  for (let i = 0; i < count; i++) {
+    const sword = createSword();
+    const angle = (i / count) * Math.PI * 2;
+    const radius = FORMATIONS[currentMode].radius;
+
+    if (currentMode === 'single') {
+      sword.position.set(0, 0, 0);
+    } else {
+      sword.position.set(
+        Math.cos(angle) * radius * 0.5,
+        (Math.random() - 0.5) * 2,
+        Math.sin(angle) * radius * 0.5
+      );
+    }
+    scene.add(sword);
+    swords.push(sword);
+  }
+  document.getElementById('sword-count').textContent = `剑 × ${count}`;
+}
+
+// ==================== 背景 ====================
+function createStarfield() {
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(2000 * 3);
+  const colors = new Float32Array(2000 * 3);
+  for (let i = 0; i < 2000; i++) {
+    positions[i * 3] = (Math.random() - 0.5) * 200;
+    positions[i * 3 + 1] = (Math.random() - 0.5) * 150;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 200;
+    const c = new THREE.Color().setHSL(0.3 + Math.random() * 0.3, 0.4, 0.4 + Math.random() * 0.4);
+    colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const mat = new THREE.PointsMaterial({ size: 0.25, vertexColors: true, transparent: true, opacity: 0.7 });
+  scene.add(new THREE.Points(geo, mat));
+}
+
+function createMountains() {
+  for (let i = 0; i < 10; i++) {
+    const h = 6 + Math.random() * 12;
+    const geo = new THREE.ConeGeometry(2 + Math.random() * 4, h, 4 + Math.floor(Math.random() * 2));
+    const mat = new THREE.MeshPhongMaterial({
+      color: 0x0a1f14, emissive: 0x020a06,
+      transparent: true, opacity: 0.6, flatShading: true
+    });
+    const m = new THREE.Mesh(geo, mat);
+    const a = (i / 10) * Math.PI * 2 + Math.random() * 0.5;
+    m.position.set(Math.cos(a) * (28 + Math.random() * 12), -h * 0.35, Math.sin(a) * (28 + Math.random() * 12));
+    scene.add(m);
+  }
+}
+
+let ambientParticles;
+function createAmbientParticles() {
+  const count = 400;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 3);
+  const col = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    pos[i * 3] = (Math.random() - 0.5) * 25;
+    pos[i * 3 + 1] = (Math.random() - 0.5) * 15;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * 25;
+    const c = new THREE.Color().setHSL(0.35 + Math.random() * 0.15, 0.9, 0.5);
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 0.06, vertexColors: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending
+  });
+  ambientParticles = new THREE.Points(geo, mat);
+  scene.add(ambientParticles);
+}
+
+// ==================== 雷电效果 ====================
+function createLightning(start, end, branches) {
+  const points = [];
+  const segs = 10;
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const p = new THREE.Vector3().lerpVectors(start, end, t);
+    if (i > 0 && i < segs) {
+      p.x += (Math.random() - 0.5) * 0.6;
+      p.y += (Math.random() - 0.5) * 0.6;
+      p.z += (Math.random() - 0.5) * 0.6;
+    }
+    points.push(p);
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(points);
+  const mat = new THREE.LineBasicMaterial({
+    color: Math.random() > 0.5 ? 0xaa88ff : 0xffd700,
+    transparent: true, opacity: 0.85
+  });
+  const line = new THREE.Line(geo, mat);
+  line.userData = { life: 1.0, decay: 0.035 + Math.random() * 0.025 };
+  scene.add(line);
+  lightningBolts.push(line);
+
+  if (branches > 0 && points.length > 3) {
+    const bp = points[2 + Math.floor(Math.random() * (points.length - 4))];
+    const be = bp.clone().add(new THREE.Vector3((Math.random()-0.5)*1.5,(Math.random()-0.5)*1.5,(Math.random()-0.5)*1.5));
+    createLightning(bp, be, branches - 1);
+  }
+}
+
+// ==================== 剑气爆发 ====================
+function createSwordBurst(position, intensity) {
+  const count = Math.floor(40 * intensity);
+  for (let i = 0; i < count; i++) {
+    const geo = new THREE.SphereGeometry(0.015 + Math.random() * 0.04, 4, 4);
+    const hue = 0.3 + Math.random() * 0.15;
+    const mat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color().setHSL(hue, 1, 0.55),
+      transparent: true, opacity: 1
+    });
+    const p = new THREE.Mesh(geo, mat);
+    p.position.copy(position);
+    const speed = 0.08 + Math.random() * 0.25 * intensity;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.random() * Math.PI;
+    p.userData = {
+      velocity: new THREE.Vector3(
+        Math.sin(phi) * Math.cos(theta) * speed,
+        Math.sin(phi) * Math.sin(theta) * speed,
+        Math.cos(phi) * speed
+      ),
+      life: 1.0, decay: 0.012 + Math.random() * 0.018
+    };
+    scene.add(p);
+    burstParticles.push(p);
+  }
+  // 雷电
+  for (let i = 0; i < Math.floor(3 * intensity); i++) {
+    const end = position.clone().add(new THREE.Vector3(
+      (Math.random()-0.5)*4*intensity, (Math.random()-0.5)*4*intensity, (Math.random()-0.5)*4*intensity
+    ));
+    createLightning(position.clone(), end, 1);
+  }
+}
+
+// ==================== 剑灵化虚 ====================
+function createSwordSpirit(sword) {
+  const count = 25;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 3);
+  const col = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    pos[i*3]=(Math.random()-0.5)*0.4;
+    pos[i*3+1]=(Math.random()-0.5)*2.5;
+    pos[i*3+2]=(Math.random()-0.5)*0.4;
+    col[i*3]=0.5; col[i*3+1]=1.0; col[i*3+2]=0.7;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 0.07, vertexColors: true, transparent: true,
+    opacity: 0.7, blending: THREE.AdditiveBlending
+  });
+  const spirit = new THREE.Points(geo, mat);
+  spirit.position.copy(sword.position);
+  spirit.userData = { parentSword: sword, life: 2.5 };
+  scene.add(spirit);
+  swordSpirits.push(spirit);
+}
+
+// ==================== 剑尾拖尾（剑光）====================
+let trailMeshes = [];
+function updateTrails() {
+  // 清理旧拖尾
+  trailMeshes.forEach(m => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); });
+  trailMeshes = [];
+
+  swords.forEach(sword => {
+    const ud = sword.userData;
+    ud.trailPositions.unshift(sword.position.clone());
+    if (ud.trailPositions.length > 20) ud.trailPositions.pop();
+
+    if (ud.trailPositions.length < 3) return;
+
+    const points = ud.trailPositions.slice(0, 15);
+    const curve = new THREE.CatmullRomCurve3(points);
+    const tubeGeo = new THREE.TubeGeometry(curve, 12, 0.025, 4, false);
+    const tubeMat = new THREE.MeshBasicMaterial({
+      color: 0x4ade80, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending
+    });
+    const tube = new THREE.Mesh(tubeGeo, tubeMat);
+    scene.add(tube);
+    trailMeshes.push(tube);
+  });
+}
+
+// ==================== 更新飞剑 ====================
+function updateSwords() {
+  const formation = FORMATIONS[currentMode];
+
+  swords.forEach((sword, i) => {
+    const ud = sword.userData;
+    ud.phase += 0.02;
+
+    let tx, ty, tz;
+
+    if (currentMode === 'single') {
+      tx = targetPos.x * 7;
+      ty = targetPos.y * 4.5;
+      tz = 0;
+      sword.position.x += (tx - sword.position.x) * 0.06;
+      sword.position.y += (ty - sword.position.y) * 0.06;
+      sword.position.z += (tz - sword.position.z) * 0.06;
+      sword.position.y += Math.sin(ud.phase) * 0.015;
+
+      // 指向运动方向
+      const dir = new THREE.Vector3(tx - sword.position.x, ty - sword.position.y, -1).normalize();
+      sword.lookAt(sword.position.clone().add(dir));
+
+    } else if (currentMode === 'dageng') {
+      // 大庚剑阵 - 12剑环形旋转，剑尖朝外
+      const angle = (i / formation.count) * Math.PI * 2 + rotationAngle;
+      const r = formation.radius * formationScale;
+      tx = Math.cos(angle) * r + targetPos.x * 2.5;
+      ty = Math.sin(ud.phase * 0.6) * 0.6 + targetPos.y * 1.5;
+      tz = Math.sin(angle) * r;
+      sword.position.x += (tx - sword.position.x) * 0.04;
+      sword.position.y += (ty - sword.position.y) * 0.04;
+      sword.position.z += (tz - sword.position.z) * 0.04;
+
+      // 剑尖朝外
+      const outDir = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+      sword.lookAt(sword.position.clone().add(outDir));
+
+    } else if (currentMode === 'chunli') {
+      // 春黎剑阵 - 三层各12剑，层速递增
+      const layer = Math.floor(i / 12);
+      const idx = i % 12;
+      const layerR = (2 + layer * 1.8) * formationScale;
+      const speed = 1 + layer * 0.6;
+      const angle = (idx / 12) * Math.PI * 2 + rotationAngle * speed;
+      tx = Math.cos(angle) * layerR + targetPos.x * 2;
+      ty = (layer - 1) * 2 + Math.sin(ud.phase * 0.8) * 0.3 + targetPos.y * 1.5;
+      tz = Math.sin(angle) * layerR;
+      sword.position.x += (tx - sword.position.x) * 0.035;
+      sword.position.y += (ty - sword.position.y) * 0.035;
+      sword.position.z += (tz - sword.position.z) * 0.035;
+
+      const outDir = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+      sword.lookAt(sword.position.clone().add(outDir));
+
+    } else if (currentMode === 'storm') {
+      // 万剑归宗 - 螺旋漩涡
+      const progress = i / formation.count;
+      const spiralAngle = progress * Math.PI * 8 + rotationAngle * 2.5;
+      const height = (progress - 0.5) * 10;
+      const spiralR = (formation.radius * (1 - Math.pow(Math.abs(progress - 0.5) * 2, 1.5)) * 0.9 + 0.5) * formationScale;
+      tx = Math.cos(spiralAngle) * spiralR + targetPos.x * 1.5;
+      ty = height + Math.sin(ud.phase * 2) * 0.15 + targetPos.y * 1.5;
+      tz = Math.sin(spiralAngle) * spiralR;
+      sword.position.x += (tx - sword.position.x) * 0.03;
+      sword.position.y += (ty - sword.position.y) * 0.03;
+      sword.position.z += (tz - sword.position.z) * 0.03;
+
+      // 剑尖指向中心
+      sword.lookAt(new THREE.Vector3(targetPos.x * 1.5, targetPos.y * 1.5, 0));
+    }
+
+    // 动态发光
+    if (ud.innerGlow) {
+      ud.innerGlow.material.opacity = 0.4 + Math.sin(ud.phase * 2.5) * 0.2;
+    }
+    if (ud.aura) {
+      ud.aura.rotation.z += 0.02;
+      ud.aura.material.opacity = 0.06 + Math.sin(ud.phase * 1.5) * 0.03;
+    }
+
+    // 蓄力变色
+    if (isCharging) {
+      const cl = Math.min((Date.now() - chargeStart) / 2000, 1);
+      ud.blade.material.emissive.setHSL(0.12, 1, cl * 0.4);
+      ud.blade.material.emissiveIntensity = 0.4 + cl * 1.2;
+      ud.tipGlow.intensity = 0.8 + cl * 4;
+      ud.tipGlow.color.setHSL(0.12, 1, 0.5 + cl * 0.3);
+    } else {
+      ud.blade.material.emissive.setHSL(0.42, 0.7, 0.12);
+      ud.blade.material.emissiveIntensity = 0.4;
+      ud.tipGlow.intensity = 0.8;
+      ud.tipGlow.color.setHex(0x22c55e);
+    }
+  });
+}
+
+// ==================== 更新特效 ====================
+function updateLightning() {
+  for (let i = lightningBolts.length - 1; i >= 0; i--) {
+    const b = lightningBolts[i];
+    b.userData.life -= b.userData.decay;
+    b.material.opacity = b.userData.life * 0.85;
+    if (b.userData.life <= 0) {
+      scene.remove(b); b.geometry.dispose(); b.material.dispose();
+      lightningBolts.splice(i, 1);
+    }
+  }
+  // 剑阵间随机雷电
+  if (currentMode !== 'single' && swords.length > 2 && Math.random() < 0.025) {
+    const a = swords[Math.floor(Math.random() * swords.length)];
+    const b2 = swords[Math.floor(Math.random() * swords.length)];
+    if (a !== b2) createLightning(a.position.clone(), b2.position.clone(), 1);
+  }
+}
+
+function updateBurst() {
+  for (let i = burstParticles.length - 1; i >= 0; i--) {
+    const p = burstParticles[i];
+    p.position.add(p.userData.velocity);
+    p.userData.velocity.multiplyScalar(0.95);
+    p.userData.life -= p.userData.decay;
+    p.material.opacity = p.userData.life;
+    if (p.userData.life <= 0) {
+      scene.remove(p); p.geometry.dispose(); p.material.dispose();
+      burstParticles.splice(i, 1);
+    }
+  }
+}
+
+function updateSpirits() {
+  for (let i = swordSpirits.length - 1; i >= 0; i--) {
+    const s = swordSpirits[i];
+    s.userData.life -= 0.012;
+    s.material.opacity = s.userData.life * 0.7;
+    const pos = s.geometry.attributes.position.array;
+    for (let j = 0; j < pos.length; j += 3) {
+      pos[j] += (Math.random() - 0.5) * 0.015;
+      pos[j + 1] += 0.012;
+      pos[j + 2] += (Math.random() - 0.5) * 0.015;
+    }
+    s.geometry.attributes.position.needsUpdate = true;
+    if (s.userData.parentSword) s.position.copy(s.userData.parentSword.position);
+    if (s.userData.life <= 0) {
+      scene.remove(s); s.geometry.dispose(); s.material.dispose();
+      swordSpirits.splice(i, 1);
+    }
+  }
+}
+
+function updateAmbient() {
+  if (!ambientParticles) return;
+  const pos = ambientParticles.geometry.attributes.position.array;
+  for (let i = 0; i < pos.length; i += 3) {
+    pos[i] += Math.sin(time + i) * 0.002;
+    pos[i + 1] += Math.cos(time * 0.7 + i * 0.3) * 0.004;
+    pos[i + 2] += Math.sin(time * 0.5 + i * 0.7) * 0.002;
+    if (Math.abs(pos[i]) > 12) pos[i] *= -0.3;
+    if (Math.abs(pos[i+1]) > 8) pos[i+1] *= -0.3;
+    if (Math.abs(pos[i+2]) > 12) pos[i+2] *= -0.3;
+  }
+  ambientParticles.geometry.attributes.position.needsUpdate = true;
+}
+
+// ==================== 模式切换 ====================
+function switchMode(mode) {
+  if (mode === currentMode) return;
+  currentMode = mode;
+  const f = FORMATIONS[mode];
+  document.getElementById('mode-display').textContent = f.name;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+
+  // 切换爆发特效
+  if (swords.length > 0) createSwordBurst(new THREE.Vector3(0, 0, 0), 1.5);
+
+  setTimeout(() => createSwords(f.count), 250);
+}
+
+// ==================== 能量系统 ====================
+function updateEnergy() {
+  if (isCharging) { energy = Math.max(0, energy - 0.004); }
+  else { energy = Math.min(1, energy + 0.0015); }
+  document.getElementById('energy-fill').style.width = (energy * 100) + '%';
+}
+
+// ==================== 释放剑气 ====================
+function releaseSwordQi() {
+  const duration = Date.now() - chargeStart;
+  if (duration > 400 && energy > 0.15) {
+    const intensity = Math.min(duration / 1800, 1) * 2.5;
+    swords.forEach(sword => {
+      createSwordBurst(sword.position.clone(), intensity);
+      if (Math.random() < 0.5) createSwordSpirit(sword);
+    });
+    energy = Math.max(0, energy - 0.25);
+  }
+  isCharging = false;
+  document.getElementById('charge-ring').classList.remove('active');
+}
+
+// ==================== 手势/鼠标事件 ====================
+let lastTouchTime = 0;
+
+document.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  const now = Date.now();
+  if (e.touches.length === 1) {
+    targetPos.x = (e.touches[0].clientX / window.innerWidth) * 2 - 1;
+    targetPos.y = -(e.touches[0].clientY / window.innerHeight) * 2 + 1;
+    if (now - lastTouchTime < 280) { onDoubleTap(); lastTouchTime = 0; }
+    else { lastTouchTime = now; }
+    isCharging = true;
+    chargeStart = now;
+    setTimeout(() => { if (isCharging) document.getElementById('charge-ring').classList.add('active'); }, 400);
+  }
+  if (e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    pinchDist = Math.sqrt(dx * dx + dy * dy);
+  }
+}, { passive: false });
+
+document.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  if (e.touches.length === 1) {
+    targetPos.x = (e.touches[0].clientX / window.innerWidth) * 2 - 1;
+    targetPos.y = -(e.touches[0].clientY / window.innerHeight) * 2 + 1;
+  }
+  if (e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const nd = Math.sqrt(dx * dx + dy * dy);
+    formationScale = Math.max(0.4, Math.min(2.2, formationScale + (nd - pinchDist) * 0.004));
+    pinchDist = nd;
+    // 旋转
+    rotationAngle += 0.03;
+  }
+}, { passive: false });
+
+document.addEventListener('touchend', (e) => {
+  if (isCharging) releaseSwordQi();
+});
+
+// 鼠标（PC端）
+document.addEventListener('mousedown', (e) => {
+  if (e.target.closest('#controls')) return;
+  const now = Date.now();
+  if (now - lastTapTime < 280) { onDoubleTap(); lastTapTime = 0; return; }
+  lastTapTime = now;
+  targetPos.x = (e.clientX / window.innerWidth) * 2 - 1;
+  targetPos.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  isCharging = true;
+  chargeStart = now;
+  setTimeout(() => { if (isCharging) document.getElementById('charge-ring').classList.add('active'); }, 400);
+});
+
+document.addEventListener('mousemove', (e) => {
+  targetPos.x = (e.clientX / window.innerWidth) * 2 - 1;
+  targetPos.y = -(e.clientY / window.innerHeight) * 2 + 1;
+});
+
+document.addEventListener('mouseup', () => {
+  if (isCharging) releaseSwordQi();
+});
+
+document.addEventListener('wheel', (e) => {
+  formationScale = Math.max(0.4, Math.min(2.2, formationScale - e.deltaY * 0.001));
+});
+
+function onDoubleTap() {
+  const modes = Object.keys(FORMATIONS);
+  const idx = modes.indexOf(currentMode);
+  switchMode(modes[(idx + 1) % modes.length]);
+}
+
+// 按钮
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', (e) => { e.stopPropagation(); switchMode(btn.dataset.mode); });
+  btn.addEventListener('touchstart', (e) => { e.stopPropagation(); }, { passive: true });
+});
+
+// ==================== 主循环 ====================
+function animate() {
+  requestAnimationFrame(animate);
+  time += 0.016;
+  rotationAngle += 0.015;
+
+  updateSwords();
+  updateTrails();
+  updateLightning();
+  updateBurst();
+  updateSpirits();
+  updateAmbient();
+  updateEnergy();
+
+  // 相机微微晃动
+  camera.position.x = Math.sin(time * 0.08) * 0.4;
+  camera.position.y = 2 + Math.sin(time * 0.12) * 0.25;
+  camera.lookAt(0, 0, 0);
+
+  composer.render();
+}
+
+// ==================== 响应式 ====================
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ==================== 启动 ====================
+init();
+animate();
+</script>
+</body>
+</html>
